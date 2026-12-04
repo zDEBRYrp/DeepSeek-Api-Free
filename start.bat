@@ -9,15 +9,18 @@ if not defined OWNAPI_PORT set "OWNAPI_PORT=8000"
 set "OWNAPI_PYTHON=%CD%\.venv\Scripts\python.exe"
 
 if not exist "%OWNAPI_PYTHON%" (
-    echo [ERROR] Python environment was not found:
-    echo         %OWNAPI_PYTHON%
-    echo.
-    echo Create it first:
-    echo   py -3.12 -m venv .venv
-    echo   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    echo.
-    pause
-    exit /b 1
+    echo Creating Python virtual environment...
+    where py >nul 2>&1
+    if not errorlevel 1 (
+        py -3 -m venv .venv
+    ) else (
+        python -m venv .venv
+    )
+    if not exist "%OWNAPI_PYTHON%" (
+        echo [ERROR] Could not create .venv. Install Python and try again.
+        pause
+        exit /b 1
+    )
 )
 
 "%OWNAPI_PYTHON%" -c "import encodings" >nul 2>&1
@@ -31,6 +34,22 @@ if errorlevel 1 (
     echo.
     pause
     exit /b 1
+)
+
+if not exist ".venv\.ownapi-setup-complete" (
+    echo Installing Python dependencies...
+    "%OWNAPI_PYTHON%" -m pip install -r requirements.txt
+    if errorlevel 1 goto setup_failed
+    echo Installing Patchright Chromium...
+    "%OWNAPI_PYTHON%" -m patchright install chromium
+    if errorlevel 1 goto setup_failed
+    > ".venv\.ownapi-setup-complete" echo Setup complete
+)
+
+if not exist ".env" (
+    copy /y ".env.example" ".env" >nul
+    if errorlevel 1 goto setup_failed
+    echo Created .env from .env.example.
 )
 
 set "PYTHONUTF8=1"
@@ -79,3 +98,8 @@ if not "%OWNAPI_EXIT_CODE%"=="0" (
 )
 
 exit /b %OWNAPI_EXIT_CODE%
+
+:setup_failed
+echo [ERROR] Setup failed. Check the messages above and run start.bat again.
+pause
+exit /b 1

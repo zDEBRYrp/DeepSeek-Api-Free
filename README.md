@@ -81,15 +81,43 @@ OpenAI-совместимого клиента: поддерживаются р�
 
 ## Установка
 
+### Windows
+
+Установите Python и запустите из папки проекта в PowerShell или CMD:
+
+```powershell
+.\start.bat
+```
+
+При первом запуске скрипт создаёт `.venv`, устанавливает зависимости и Chromium
+для Patchright, а также копирует `.env.example` в `.env`, если файла ещё нет.
+Для установки нужен доступ к интернету; существующий `.env` не перезаписывается.
+При ошибке установки исправьте её и запустите `start.bat` повторно. Для первого
+входа выберите режим `2` (видимое окно браузера).
+
+Те же шаги можно выполнить вручную в PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m patchright install chromium
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+.\start.bat
+```
+
+### Linux / macOS
+
 ```bash
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-playwright install --with-deps chromium   # либо chromium только: playwright install chromium
-cp .env.example .env
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m patchright install chromium
+cp -n .env.example .env
 ```
 
 Отредактируйте `.env` при необходимости (см. описание переменных в `.env.example`).
+По умолчанию используется установленный Chrome; если он недоступен, приложение
+попытается запустить установленный Patchright Chromium.
 
 ## Первый запуск (ручной вход)
 
@@ -138,7 +166,7 @@ X11 (см. закомментированные строки в `docker-compose.
 ./start.sh
 ```
 
-Скрипты сами находят `.venv`, переходят в папку OwnApi и запускают сервер на
+Скрипты используют `.venv`, переходят в папку проекта и запускают сервер на
 `http://127.0.0.1:8000`. После запуска доступны `/healthz` и `/ui`.
 При запуске появляется выбор режима браузера: `Enter`/`1` — скрытый headless
 (по умолчанию), `2` — видимое окно браузера. Выбор действует только на текущий
